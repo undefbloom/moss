@@ -6,6 +6,7 @@ version.workspace = true
 authors.workspace = true
 
 [dependencies]
+chrono = "0.4.45"
 portablemc = "5.0.6"
 thiserror = "2.0.21"
 uuid = "1.29.2"

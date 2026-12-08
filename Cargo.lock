@@ -1121,6 +1121,7 @@ dependencies = [
 name = "mosslib"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "portablemc",
  "tempfile",
  "thiserror",
