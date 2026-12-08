@@ -1,15 +1,7 @@
+use crate::handler::{self, Adapter};
+
 pub enum Loader {
     Vanilla,
-}
-
-/// Temporary
-struct DownloadHandler {}
-
-/// Temporary
-impl portablemc::download::Handler for DownloadHandler {
-    fn on_progress(&mut self, count: u32, total_count: u32, size: u32, total_size: u32) {
-        println!("Download Handler lmao")
-    }
 }
 
 /// Temporary
@@ -26,8 +18,12 @@ impl From<portablemc::moj::ManifestVersion<'_>> for GameVersion {
     }
 }
 
-pub fn search(query: &str, loader: &Option<Loader>) -> crate::Result<Vec<GameVersion>> {
-    let mut handler = DownloadHandler {};
+pub fn search(
+    handler: &mut impl handler::Download,
+    query: &str,
+    loader: &Option<Loader>,
+) -> crate::Result<Vec<GameVersion>> {
+    let mut handler = Adapter(handler);
     let manifest = portablemc::moj::Manifest::request(&mut handler)?;
 
     Ok(manifest.iter().map(GameVersion::from).collect())

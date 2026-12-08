@@ -51,9 +51,26 @@ pub(crate) fn run(cmd: GameCommand) -> anyhow::Result<()> {
     }
 }
 
+/// Temporary
+struct DownloadHandler {}
+
+/// Temporary
+impl mosslib::handler::Download for DownloadHandler {
+    fn on_progress(&mut self, count: u32, total_count: u32, size: u32, total_size: u32) {
+        println!(
+            "[Download Handler] Count: {count}, Total Count: {total_count}, Size: {size}, Total Size: {total_size}"
+        );
+    }
+}
+
 fn search(query: &str, loader: &Option<Loader>) -> anyhow::Result<()> {
-    let versions = mosslib::game::search(query, &loader.map(mosslib::game::Loader::from))
-        .context("error during game search")?;
+    let mut handler = DownloadHandler {};
+    let versions = mosslib::game::search(
+        &mut handler,
+        query,
+        &loader.map(mosslib::game::Loader::from),
+    )
+    .context("error during game search")?;
 
     if versions.is_empty() {
         println!("No matches found");

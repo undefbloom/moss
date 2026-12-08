@@ -3,3 +3,4 @@ pub use error::{Error, Result};
 
 pub mod account;
 pub mod game;
+pub mod handler;
