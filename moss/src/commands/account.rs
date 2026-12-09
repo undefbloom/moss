@@ -42,6 +42,7 @@ fn add(accounts: Accounts) -> anyhow::Result<()> {
 fn list(accounts: Accounts) -> anyhow::Result<()> {
     let accounts_iterator = accounts.list().context("could not list accounts")?;
     let mut table_builder = tabled::builder::Builder::new();
+    table_builder.push_record(["Username", "UUID", "XUID"]);
     let mut counter: i32 = 0;
 
     for acc in accounts_iterator {
