@@ -1,51 +1,10 @@
 use anyhow::Context;
-use clap::{Subcommand, ValueEnum};
+use clap::Subcommand;
 
-use crate::handler;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-#[clap(rename_all = "kebab-case")]
-pub(crate) enum Loader {
-    Vanilla,
-}
-
-impl From<Loader> for mosslib::game::defs::Loader {
-    fn from(value: Loader) -> Self {
-        match value {
-            Loader::Vanilla => Self::Vanilla,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-#[clap(rename_all = "kebab-case")]
-pub(crate) enum Channel {
-    /// Major stable releases (Vanilla only)
-    Release,
-    /// Snapshots and Pre-Releases (Vanilla only)
-    Snapshot,
-    /// Beta versions (Vanilla only)
-    Beta,
-    /// Alpha versions (Vanilla only)
-    Alpha,
-    /// Stable versions (Modded only)
-    Stable,
-    /// Unstable versions (Modded only)
-    Unstable,
-}
-
-impl From<Channel> for mosslib::game::defs::Channel {
-    fn from(value: Channel) -> Self {
-        match value {
-            Channel::Release => Self::Release,
-            Channel::Snapshot => Self::Snapshot,
-            Channel::Beta => Self::Beta,
-            Channel::Alpha => Self::Alpha,
-            Channel::Stable => Self::Stable,
-            Channel::Unstable => Self::Unstable,
-        }
-    }
-}
+use crate::{
+    handler,
+    model::{Channel, Loader},
+};
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum GameCommand {
@@ -71,11 +30,11 @@ pub(crate) enum GameCommand {
 pub(crate) fn run(cmd: GameCommand) -> anyhow::Result<()> {
     match cmd {
         GameCommand::Search {
-            filters: query,
+            filters,
             channels,
             limit,
             loader,
-        } => search(query, channels, limit, loader),
+        } => search(filters, channels, limit, loader),
         GameCommand::List => list(),
     }
 }
@@ -123,5 +82,5 @@ fn search(
 
 fn list() -> anyhow::Result<()> {
     println!("Not yet implemented");
-    Ok(())
+    todo!();
 }

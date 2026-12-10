@@ -1,15 +1,7 @@
 use crate::{
-    game::defs::{Channel, Loader},
     handler::{self, Adapter},
+    model::{Channel, GameVersion, Loader},
 };
-use chrono::{DateTime, FixedOffset};
-
-/// Temporary
-pub struct GameVersion {
-    pub name: String,
-    pub channel: String,
-    pub release_time: DateTime<FixedOffset>,
-}
 
 pub struct Args {
     pub filters: Vec<String>,

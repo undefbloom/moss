@@ -15,6 +15,7 @@ mod commands;
 mod config;
 mod constants;
 mod handler;
+mod model;
 mod paths;
 
 pub(crate) use config::Config;
