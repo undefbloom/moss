@@ -14,6 +14,7 @@ mod cli;
 mod commands;
 mod config;
 mod constants;
+mod handler;
 mod paths;
 
 pub(crate) use config::Config;
@@ -40,5 +41,6 @@ fn main() -> anyhow::Result<()> {
             commands::account::run(cmd, accounts)
         }
         Commands::Game(cmd) => commands::game::run(cmd),
+        Commands::Instance(cmd) => commands::instance::run(cmd),
     }
 }

@@ -1,6 +1,8 @@
 use anyhow::Context;
 use clap::{Subcommand, ValueEnum};
 
+use crate::handler;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[clap(rename_all = "kebab-case")]
 pub(crate) enum Loader {
@@ -74,19 +76,7 @@ pub(crate) fn run(cmd: GameCommand) -> anyhow::Result<()> {
             limit,
             loader,
         } => search(query, channels, limit, loader),
-        GameCommand::List => todo!(),
-    }
-}
-
-/// Temporary
-struct DownloadHandler {}
-
-/// Temporary
-impl mosslib::handler::Download for DownloadHandler {
-    fn on_progress(&mut self, count: u32, total_count: u32, size: u32, total_size: u32) {
-        println!(
-            "[Download Handler] Count: {count}, Total Count: {total_count}, Size: {size}, Total Size: {total_size}"
-        );
+        GameCommand::List => list(),
     }
 }
 
@@ -96,7 +86,7 @@ fn search(
     limit: usize,
     loader: Loader,
 ) -> anyhow::Result<()> {
-    let mut handler = DownloadHandler {};
+    let mut handler = handler::Download {};
     let versions = mosslib::game::search(
         &mut handler,
         &mosslib::game::search::Args {
@@ -128,5 +118,10 @@ fn search(
     table.with(tabled::settings::Style::blank());
     println!("{}", table);
 
+    Ok(())
+}
+
+fn list() -> anyhow::Result<()> {
+    println!("Not yet implemented");
     Ok(())
 }

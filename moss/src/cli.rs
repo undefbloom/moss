@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 
 use crate::commands::account::AccountCommand;
 use crate::commands::game::GameCommand;
+use crate::commands::instance::InstanceCommand;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -23,4 +24,7 @@ pub(crate) enum Commands {
     /// Manage core game files
     #[command(subcommand)]
     Game(GameCommand),
+    /// Manage instances
+    #[command(subcommand)]
+    Instance(InstanceCommand),
 }
