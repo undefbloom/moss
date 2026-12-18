@@ -1,6 +1,6 @@
 use clap::Subcommand;
 
-use crate::model::{Channel, Loader};
+use crate::model::Loader;
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum InstanceCommand {
