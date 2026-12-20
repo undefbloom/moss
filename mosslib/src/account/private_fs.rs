@@ -3,8 +3,11 @@ use crate::{Error, Result};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::{
     fs::{DirBuilder, OpenOptions},
+    io::Write,
     path::Path,
 };
+
+const EMPTY_DB_CONTENT: &[u8] = b"{\"accounts\":[]}";
 
 /// Make sure 'path' exists as a file readably only by its owner,
 /// creating missing parent directories.
@@ -27,10 +30,22 @@ pub(super) fn ensure_private_db_file(path: &Path) -> Result<()> {
     #[cfg(unix)]
     options.mode(0o600);
 
-    let file = options.open(path).map_err(|src| Error::Io {
+    // Check if file exists
+    let exists = path.exists();
+
+    // Open file
+    let mut file = options.open(path).map_err(|src| Error::Io {
         path: path.into(),
         source: src,
     })?;
+
+    // If the file did not exist, populate with empty database
+    if !exists {
+        file.write_all(EMPTY_DB_CONTENT).map_err(|src| Error::Io {
+            path: path.into(),
+            source: src,
+        })?;
+    }
 
     // The above permission mode only applies to newly created files,
     // so here an existing one is checked and tightened if needed
@@ -61,7 +76,10 @@ pub(super) fn ensure_private_db_file(path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
+    use std::{
+        fs::{self, File},
+        io::Read,
+    };
     use tempfile::tempdir;
 
     #[test]
@@ -70,7 +88,18 @@ mod tests {
         let path = tmp.path().join("test/dir/accounts.json");
 
         ensure_private_db_file(&path).unwrap();
+
+        // Check if file has been created
         assert!(path.is_file());
+
+        // Read file contents
+        let mut file = File::open(path).unwrap();
+        let mut content: Vec<u8> = Vec::new();
+
+        file.read_to_end(&mut content).unwrap();
+
+        // Check if contents are equal to empty db
+        assert_eq!(content, EMPTY_DB_CONTENT);
     }
 
     #[test]
@@ -82,7 +111,6 @@ mod tests {
         fs::write(&path, b"account").unwrap();
         ensure_private_db_file(&path).unwrap();
 
-        // guards against an accidental truncate(true)
         assert_eq!(fs::read(&path).unwrap(), b"account");
     }
 
@@ -92,7 +120,6 @@ mod tests {
         let blocker = tmp.path().join("blocker");
         fs::write(&blocker, b"").unwrap();
 
-        // the error must surface instead of being swallowed
         assert!(ensure_private_db_file(&blocker.join("accounts.json")).is_err());
     }
 
