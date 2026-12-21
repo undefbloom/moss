@@ -20,6 +20,10 @@ pub enum Error {
         source: std::io::Error,
     },
 
+    // TOML
+    #[error("error while deserializing toml")]
+    TomlDe(#[from] toml::de::Error),
+
     // PortableMC
     #[error("Microsoft authentication failed")]
     MsaAuth(#[from] portablemc::msa::AuthError),

@@ -8,7 +8,10 @@ use crate::{
     cli::{Args, Commands},
     paths::Paths,
 };
-use mosslib::account::{Accounts, AccountsConfig};
+use mosslib::{
+    account::{Accounts, AccountsConfig},
+    instance::{Instances, InstancesConfig},
+};
 
 mod cli;
 mod commands;
@@ -28,11 +31,15 @@ fn init_accounts(accounts_file: PathBuf) -> anyhow::Result<Accounts> {
     })?)
 }
 
+fn init_instances(instances_path: PathBuf) -> anyhow::Result<Instances> {
+    Ok(Instances::new(InstancesConfig { instances_path })?)
+}
+
 fn main() -> anyhow::Result<()> {
     let paths = Paths::new(None)?;
     let config = Config::load(&paths.config_file, &paths.local_data)?;
     let store_path = config.data_path.join("store");
-    let instance_path = config.data_path.join("instance");
+    let instances_path = config.data_path.join("instances");
 
     let cli = Args::parse();
 
@@ -42,6 +49,9 @@ fn main() -> anyhow::Result<()> {
             commands::account::run(cmd, accounts)
         }
         Commands::Game(cmd) => commands::game::run(cmd),
-        Commands::Instance(cmd) => commands::instance::run(cmd),
+        Commands::Instance(cmd) => {
+            let instances = init_instances(instances_path)?;
+            commands::instance::run(cmd, instances)
+        }
     }
 }
