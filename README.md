@@ -57,7 +57,7 @@ experimental-features = nix-command flakes
 ### Entering the dev shell
 
 ```sh
-git clone https://tangled.org/did:plc:2djjze2aopbpapzbcan7pqwr
+git clone https://tangled.org/did:plc:2djjze2aopbpapzbcan7pqwr moss
 cd moss
 nix develop
 ```
