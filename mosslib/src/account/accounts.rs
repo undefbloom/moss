@@ -1,13 +1,7 @@
-use crate::{Error, Result, account::private_fs};
+use crate::{Error, Result, datadir::DataDir};
 
 use portablemc::msa::{Auth, Database, DeviceCodeFlow};
-use std::path::PathBuf;
 use uuid::Uuid;
-
-pub struct AccountsConfig {
-    pub msa_client_id: Uuid,
-    pub auth_db_path: PathBuf,
-}
 
 #[derive(Debug)]
 pub struct DeviceCodePrompt {
@@ -49,14 +43,10 @@ pub struct Accounts {
 }
 
 impl Accounts {
-    pub fn new(config: AccountsConfig) -> Result<Self> {
-        private_fs::ensure_private_db_file(&config.auth_db_path)?;
-        let db = Database::new(config.auth_db_path);
+    pub fn new(datadir: DataDir, msa_client_id: Uuid) -> Result<Self> {
+        let db = Database::new(datadir.accounts()?);
 
-        Ok(Self {
-            msa_client_id: config.msa_client_id,
-            db,
-        })
+        Ok(Self { msa_client_id, db })
     }
 
     pub fn add(&self, on_prompt: impl FnOnce(&DeviceCodePrompt)) -> Result<String> {

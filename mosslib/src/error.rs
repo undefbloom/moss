@@ -12,6 +12,12 @@ pub enum Error {
     #[error("no account found with uuid {uuid}")]
     NoAccountWithUuidFound { uuid: Uuid },
 
+    #[error("cannot ensure directory exists because {path} is not absolute")]
+    CannotEnsureDirPathsIsNotAbsolute { path: PathBuf },
+
+    #[error("cannot ensure directory exists because {path} is not a directory")]
+    CannotEnsureDirPathsIsNotDir { path: PathBuf },
+
     // Std
     #[error("failed to access {path}")]
     Io {

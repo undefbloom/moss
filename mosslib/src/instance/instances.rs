@@ -1,18 +1,13 @@
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::{Error, Result};
+use crate::{Error, Result, datadir::DataDir};
 use std::{
     fs::{self, File},
     io::Read,
-    path::PathBuf,
 };
 
 const RECORD_FILE_NAME: &str = "instance.toml";
-
-pub struct InstancesConfig {
-    pub instances_path: PathBuf,
-}
 
 #[derive(Deserialize)]
 pub struct InstanceRecord {
@@ -22,23 +17,24 @@ pub struct InstanceRecord {
 }
 
 pub struct Instances {
-    config: InstancesConfig,
+    datadir: DataDir,
 }
 
 impl Instances {
-    pub fn new(config: InstancesConfig) -> Result<Self> {
-        Ok(Self { config })
+    pub fn new(datadir: DataDir) -> Result<Self> {
+        Ok(Self { datadir })
     }
 
     pub fn list(&self) -> Result<Vec<InstanceRecord>> {
+        let instances_path = self.datadir.instances()?;
         let mut records: Vec<InstanceRecord> = Vec::new();
 
-        for entry in fs::read_dir(&self.config.instances_path).map_err(|src| Error::Io {
-            path: self.config.instances_path.clone(),
+        for entry in fs::read_dir(&instances_path).map_err(|src| Error::Io {
+            path: instances_path.clone(),
             source: src,
         })? {
             let entry = entry.map_err(|src| Error::Io {
-                path: self.config.instances_path.clone(),
+                path: instances_path.clone(),
                 source: src,
             })?;
 

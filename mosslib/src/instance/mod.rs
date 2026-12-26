@@ -1,3 +1,3 @@
 mod instances;
 
-pub use instances::{InstanceRecord, Instances, InstancesConfig};
+pub use instances::{InstanceRecord, Instances};

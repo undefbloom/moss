@@ -1,4 +1,3 @@
 mod accounts;
-mod private_fs;
 
-pub use accounts::{Accounts, AccountsConfig, DeviceCodePrompt};
+pub use accounts::{Accounts, DeviceCodePrompt};
