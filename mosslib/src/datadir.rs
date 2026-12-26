@@ -1,8 +1,11 @@
+// MARK: Content
+// region:      -- Content
+
 use crate::{Error, Result};
+use std::io::ErrorKind;
 #[cfg(unix)]
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::{
-    fs::{DirBuilder, OpenOptions},
+    fs::OpenOptions,
     io::Write,
     path::{Path, PathBuf},
 };
@@ -22,7 +25,7 @@ impl DataDir {
 
     pub fn accounts(&self) -> Result<PathBuf> {
         let accounts_path = self.root.join("accounts.json");
-        ensure_private_db_file(&accounts_path)?;
+        ensure_file(&accounts_path, true, EMPTY_DB_CONTENT)?;
         Ok(accounts_path)
     }
 
@@ -33,82 +36,88 @@ impl DataDir {
     }
 }
 
-/// Makes sure a directory exists
+/// Makes sure that a directory exists
+///
+/// # Arguments
+///
+/// - `path` (`&Path`) - Absolute path to the target directory
+///
+/// # Errors
+///
+/// - `Error::PathNotAbsolute` - Path is not absolute
+/// - `Error::Io` - IO Errors mapped from `std::io:Error`sure_dir();
 fn ensure_dir(path: &Path) -> Result<()> {
+    // Guard against non absolute and empty paths
     if !path.is_absolute() {
-        return Err(Error::CannotEnsureDirPathsIsNotAbsolute {
-            path: path.to_owned(),
-        });
+        return Err(Error::PathNotAbsolute { path: path.into() });
     }
 
-    if path.is_empty() || path.is_file() || path.is_symlink() {
-        return Err(Error::CannotEnsureDirPathsIsNotDir {
-            path: path.to_owned(),
-        });
-    }
-
-    Ok(DirBuilder::new()
-        .recursive(true)
-        .create(path)
-        .map_err(|src| Error::Io {
-            path: path.to_owned(),
-            source: src,
-        })?)
+    // Does nothing if the directory is already present
+    std::fs::create_dir_all(path).map_err(|source| Error::Io {
+        path: path.into(),
+        source,
+    })
 }
 
-// TODO: Refactor this function
-/// Make sure 'path' exists as a file readably only by its owner,
-/// creating missing parent directories.
-pub(super) fn ensure_private_db_file(path: &Path) -> Result<()> {
-    let mut options = OpenOptions::new();
-    options.write(true).truncate(false).create(true);
-
-    // Set permission mode to exclude group and everyone from any access
-    #[cfg(unix)]
-    options.mode(0o600);
-
-    // Check if file exists
-    let exists = path.exists();
-
-    // Open file
-    let mut file = options.open(path).map_err(|src| Error::Io {
-        path: path.into(),
-        source: src,
-    })?;
-
-    // If the file did not exist, populate with empty database
-    if !exists {
-        file.write_all(EMPTY_DB_CONTENT).map_err(|src| Error::Io {
-            path: path.into(),
-            source: src,
-        })?;
+/// Makes sure that a file exists
+///
+/// # Arguments
+///
+/// - `path` (`&Path`) - Absolute path to the target file
+/// - `private` (`bool`) - (Unix only) If `true` the file will be created or converted to permission 0o600
+/// - `empty_content` (`&[u8]`) - Raw buffer that will be inserted into the newly created file, if the target did not exist before
+///
+/// # Errors
+///
+/// - `Error::PathNotAbsolute` - Path is not absolute
+/// - `Error::Io` - IO Errors mapped from `std::io:Error`sure_dir();
+fn ensure_file(path: &Path, private: bool, empty_content: &[u8]) -> Result<()> {
+    // Guard against non absolute paths
+    if !path.is_absolute() {
+        return Err(Error::PathNotAbsolute {
+            path: path.to_owned(),
+        });
     }
 
-    // The above permission mode only applies to newly created files,
-    // so here an existing one is checked and tightened if needed
-    #[cfg(unix)]
-    if file
-        .metadata()
-        .map_err(|src| Error::Io {
-            path: path.into(),
-            source: src,
-        })?
-        .permissions()
-        .mode()
-        & 0o077
-        != 0
-    {
-        use std::{fs::Permissions, os::unix::fs::PermissionsExt};
+    // Predefine lambda to map `std::io::Error` to `Error:Io`
+    let io_err = |source| Error::Io {
+        path: path.into(),
+        source,
+    };
 
-        file.set_permissions(Permissions::from_mode(0o600))
-            .map_err(|src| Error::Io {
-                path: path.into(),
-                source: src,
-            })?;
+    let mut options = OpenOptions::new();
+    options.write(true);
+
+    #[cfg(unix)]
+    if private {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    // Try to create new file with `empty_content`, skipped over when already exists
+    match options.clone().create_new(true).open(path) {
+        Ok(mut file) => file.write_all(empty_content).map_err(io_err)?,
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(io_err(e)),
+    }
+
+    let file = options.open(path).map_err(io_err)?;
+
+    // Set permissions to 0o600 for already existing file as well
+    #[cfg(unix)]
+    if private {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))
+            .map_err(io_err)?;
     }
 
     Ok(())
 }
+
+// endregion:   -- Content
+
+// MARK: Tests
+// region:      -- Tests
 
 // TODO: Rewrite tests to make more sense than these (These are the old ones shimmed to work with the new structure)
 #[cfg(test)]
@@ -200,3 +209,5 @@ mod tests {
         }
     }
 }
+
+// endregion:   -- Tests
